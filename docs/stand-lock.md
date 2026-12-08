@@ -65,6 +65,9 @@ from the output:
 ! python3 [plugin]/hooks/lock.py unlock
 ```
 
+`[plugin]` is the plugin's folder: `/unlock` prints this line with the real path; the path is also in
+`.two-windows/plugin.path` and in the hook message "loaded from the folder …".
+
 This line does not release a live run or a lock with containers left: first stop the run or remove the containers.
 There is no "force" option, on purpose.
 

@@ -3,6 +3,25 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.1.2] — 2026-12-08
+
+### Fixed
+- `/xursa-two-windows:status`: a project repository without a first commit is shown as "[branch], no commits yet"
+  instead of "don't know (fatal: …)".
+- The commands `status` and `unlock` and the skills `setup` and `session` name the plugin's scripts by
+  `${CLAUDE_PLUGIN_ROOT}`: a window no longer searches the disk for the plugin (the guard stopped that search).
+  Checked live with `--plugin-dir`.
+
+### Added
+- `CONTRIBUTING.md`, issue templates (bug report, feature request) and a pull request template.
+- README: badges (CI, license, Python 3.8+); the section "Windows — through WSL" — nothing has been checked on
+  Windows or macOS, everything was run on Linux; git is named among the requirements.
+
+### Changed
+- README: installing from GitHub was run live once (version 0.1.1, local scope) — marketplace add, install,
+  `/xursa-two-windows:start`, `/xursa-two-windows:status`, uninstall.
+- `docs/stand-lock.md`: where to take the plugin's path for the unlock line.
+
 ## [0.1.1] — 2026-12-08
 
 ### Fixed

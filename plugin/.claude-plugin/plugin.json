@@ -1,6 +1,6 @@
 {
   "name": "xursa-two-windows",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Two Claude Code windows: one writes the spec and checks, the other codes. You decide. Skills, commands and guard hooks set up by one project.config.",
   "author": {
     "name": "XURSA"

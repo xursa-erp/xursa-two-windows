@@ -92,6 +92,11 @@ def main():
         line(T("project git"), f"{branch} @ {head}, " + (T("the tree is clean") if not changed else
              T("changed and new files: {n} — {names}", n=len(changed), names=names)),
              "git rev-parse, git status --porcelain")
+    elif run(["git", "-C", cfg["root"], "rev-parse", "--is-inside-work-tree"])[0] == 0:
+        # a repository without a first commit: HEAD does not resolve yet — that is a state, not an error
+        rc, branch = run(["git", "-C", cfg["root"], "symbolic-ref", "--short", "HEAD"])
+        line(T("project git"), (f"{branch}, " if rc == 0 and branch else "") + T("no commits yet"),
+             "git rev-parse, git symbolic-ref")
     else:
         line(T("project git"), T("don't know ({why})", why=head[:80]), "git rev-parse")
 

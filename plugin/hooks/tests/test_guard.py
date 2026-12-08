@@ -695,6 +695,70 @@ def main():
                 too_ru.append(f"{os.path.relpath(path, plug)}: {share:.0%}")
         check("skills and commands (11 files) are in English", (len(model_texts), too_ru), (11, []))
 
+        # ---- the plugin's scripts are named by ${CLAUDE_PLUGIN_ROOT}, not by a path the window has to look for ----
+        by_hand = []
+        for path in model_texts:
+            with open(path, encoding="utf-8") as f:
+                if "[plugin]/" in f.read():
+                    by_hand.append(os.path.relpath(path, plug))
+        check("skills and commands: no «[plugin]/» path left", by_hand, [])
+        with open(os.path.join(plug, "commands", "status.md"), encoding="utf-8") as f:
+            check("status.md: the script is named by ${CLAUDE_PLUGIN_ROOT}",
+                  "`bash ${CLAUDE_PLUGIN_ROOT}/setup/status.sh`" in f.read(), True)
+
+        # ---- the root README (template repository only): the GitHub install is stated as done, the CI badge
+        #      points at the workflow file that exists ----
+        for rname, stale in (("README.md", "has not been run live yet"), ("README.ru.md", "пока не выполнялась")):
+            rpath = os.path.join(os.path.dirname(plug), rname)
+            if os.path.isfile(rpath) and os.path.isdir(os.path.join(os.path.dirname(plug), ".github")):
+                with open(rpath, encoding="utf-8") as f:
+                    rtext = f.read()
+                check(f"{rname}: the GitHub install is stated by fact, the CI badge names workflows/test.yml",
+                      (stale in rtext, "actions/workflows/test.yml/badge.svg" in rtext, os.path.isfile(os.path.join(
+                          os.path.dirname(plug), ".github", "workflows", "test.yml"))), (False, True, True))
+
+        # ---- the root README says plainly that nothing was checked on Windows (template repository only) ----
+        no_win = []
+        for rname, heading, honest in (("README.md", "## Windows — through WSL", "What is checked on Windows: nothing"),
+                                       ("README.ru.md", "## Windows — через WSL", "Что проверено на Windows: ничего")):
+            rpath = os.path.join(os.path.dirname(plug), rname)
+            if os.path.isfile(rpath) and os.path.isdir(os.path.join(os.path.dirname(plug), ".github")):
+                with open(rpath, encoding="utf-8") as f:
+                    rtext = f.read()
+                no_win += [f"{rname}: {x}" for x in (heading, honest) if x not in rtext]
+        check("README en and ru: the Windows section and «checked: nothing»", no_win, [])
+
+        # ---- files for contributors (template repository only) ----
+        repo = os.path.dirname(plug)
+        if os.path.isdir(os.path.join(repo, ".github")):
+            contrib = ["CONTRIBUTING.md", os.path.join(".github", "PULL_REQUEST_TEMPLATE.md"),
+                       os.path.join(".github", "ISSUE_TEMPLATE", "bug_report.md"),
+                       os.path.join(".github", "ISSUE_TEMPLATE", "feature_request.md")]
+            missing = [n for n in contrib if not os.path.isfile(os.path.join(repo, n))]
+            how = ""
+            if not missing:
+                with open(os.path.join(repo, "CONTRIBUTING.md"), encoding="utf-8") as f:
+                    how = f.read()
+            check("contributors' files exist and CONTRIBUTING names the check command",
+                  (missing, "bash tests/ci.sh" in how), ([], True))
+
+        # ---- status.py: a project repository without a first commit is a state, not "don't know" ----
+        status_py = os.path.join(plug, "setup", "status.py")
+        for lang, want in (("en", "main, no commits yet"), ("ru", "main, коммитов ещё нет")):
+            nc = os.path.join(home, f"nocommit-{lang}")
+            os.makedirs(nc)
+            with open(os.path.join(nc, "project.config"), "w", encoding="utf-8") as f:
+                f.write(f"[project]\nroot = .\nlanguage = {lang}\n[window]\nrole = coder\n")
+            subprocess.run(["git", "-C", nc, "init", "-q", "-b", "main"], check=True, capture_output=True)
+            rc, out = run(status_py, home, nc, {})
+            check(f"status ({lang}): git without commits → «{want}»", rc == 0 and want in out
+                  and "Needed a single revision" not in out, True, out)
+        subprocess.run(["git", "-C", nc, "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-q",
+                        "--allow-empty", "-m", "first"], check=True, capture_output=True)
+        rc, out = run(status_py, home, nc, {})
+        check("status: after the first commit → «main @ hash»", bool(re.search(r"main @ [0-9a-f]{7}", out))
+              and "коммитов ещё нет" not in out, True, out)
+
         # ---- manifests: no placeholders left, one version everywhere ----
         manifests = {"plugin.json": os.path.join(plug, ".claude-plugin", "plugin.json"),
                      "marketplace.json": os.path.join(tpl_root, ".claude-plugin", "marketplace.json"),

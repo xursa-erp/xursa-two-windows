@@ -7,10 +7,12 @@ the state.
 
 1. Run it and show the human the output as is:
 
-   `python3 [plugin]/hooks/lock.py state`
+   `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/lock.py state`
 
-   The plugin path comes from the file `.two-windows/plugin.path` in the Coder window's folder or from the hook
-   message `[xursa-two-windows] … loaded from the folder …` (ru: `… загружен из папки …`).
+   The line above already holds the plugin's real path — run it as is. Only if it still shows the literal text
+   `${CLAUDE_PLUGIN_ROOT}` (not substituted): take the path from the file `.two-windows/plugin.path` in the Coder
+   window's folder or from the hook message `[xursa-two-windows] … loaded from the folder …` (ru: `… загружен из
+   папки …`). Do not search the disk for the plugin — the hook will stop it.
 
 2. By state:
    - **none** — there is no lock; if a write is still stopped, the cause is different — read the hook's stop text.
@@ -19,7 +21,7 @@ the state.
    - **doubt** — it cannot be verified (broken label, stand containers left over, docker does not answer). Show the
      human the cause from the output and the line to copy — ONLY they run it:
 
-     `! python3 [plugin]/hooks/lock.py unlock`
+     `! python3 ${CLAUDE_PLUGIN_ROOT}/hooks/lock.py unlock`
 
      This line will not release a live run or a lock with containers left over: remove the cause first.
 

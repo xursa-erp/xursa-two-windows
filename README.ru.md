@@ -1,5 +1,9 @@
 # xursa-two-windows
 
+[![test](https://github.com/xursa-erp/xursa-two-windows/actions/workflows/test.yml/badge.svg)](https://github.com/xursa-erp/xursa-two-windows/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue)
+
 **Два окна Claude Code: одно пишет ТЗ и проверяет, второе пишет код. Решаете вы. Хуки ловят частые ошибки ИИ до прода.**
 
 English: [README.md](README.md)
@@ -92,7 +96,7 @@ English: [README.md](README.md)
 
 ## Установка за 5 минут (вручную)
 
-Нужно: Claude Code, Python 3.8+, bash, tmux (желательно). Пример — выдуманный проект `~/todo`.
+Нужно: Claude Code, Python 3.8+, bash, git, tmux (желательно). Пример — выдуманный проект `~/todo`.
 
 1. **Окно Кодера** — в папке проекта:
    ```bash
@@ -119,7 +123,9 @@ English: [README.md](README.md)
    > Структура плагина и маркетплейса проверена `claude plugin validate`; у хуков свои тесты. Полный цикл пройден
    > вживую с `--plugin-dir`; установка через маркетплейс вживую выполнена один раз (уровень local,
    > из локальной папки; `/xursa-two-windows:status` ответил в окне, запущенном без `--plugin-dir`). Установка с GitHub
-   > вживую пока не выполнялась.
+   > вживую выполнена один раз (версия 0.1.1, уровень local): `marketplace add` по адресу выше, `install`,
+   > `/xursa-two-windows:start` на английском, `/xursa-two-windows:status` в окне, запущенном без `--plugin-dir`,
+   > охранник остановил запись в проект, затем `uninstall` и `marketplace remove`.
 5. **Запустить окна:**
    ```bash
    tmux new -A -s todo    -c ~/todo    claude
@@ -132,6 +138,16 @@ English: [README.md](README.md)
 `install.sh` существующие файлы не перезаписывает. Если в проекте уже есть свой `CLAUDE.md`, он не тронут:
 рядом появится `CLAUDE.two-windows.md`, а в начало вашего `CLAUDE.md` нужно добавить строку `@CLAUDE.two-windows.md`.
 В `.gitignore` проекта стоит добавить `project.config` и `.two-windows/`.
+
+## Windows — через WSL
+
+Хуки — скрипты на Python, запускаются как `python3`; установщик и скрипты проверок — bash; пути — POSIX
+(`~`, `/tmp`); окна находят друг друга через tmux. Поэтому на Windows путь один — WSL: поставьте Claude Code
+внутри дистрибутива Linux и пройдите шаги выше там, а папки проекта и окон держите в файловой системе Linux.
+
+**Что проверено на Windows: ничего.** Не запускались ни WSL, ни обычная Windows (PowerShell, Git Bash).
+Всё в этом README выполнялось на Linux (Ubuntu); GitHub Actions тоже идёт на Ubuntu. На macOS тоже не
+запускалось. Если попробуете — откройте issue: что сработало и что нет.
 
 ## Пример цикла (проект todo)
 
@@ -261,6 +277,8 @@ English: [README.md](README.md)
 - `[branches] mode`, `main`, `prefix` — режим веток; `[stand] scripts`, `containers`, `timeout_min` — замок стенда.
 - `[coder] allowed_files`, `always`, `protect` — что Кодеру можно править.
 - `[guard] deny` — свои запреты (regex по команде).
+
+Как участвовать — [CONTRIBUTING.md](CONTRIBUTING.md) (на английском).
 
 ## Лицензия и товарный знак
 

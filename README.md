@@ -1,5 +1,9 @@
 # xursa-two-windows
 
+[![test](https://github.com/xursa-erp/xursa-two-windows/actions/workflows/test.yml/badge.svg)](https://github.com/xursa-erp/xursa-two-windows/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue)
+
 **Two Claude Code windows: one writes the spec and checks, the other codes. You decide. Hooks stop the common
 mistakes before they reach production.**
 
@@ -44,7 +48,7 @@ The cycle: question → spec → plan → "ok" → code → diff → check → c
 
 ## Install in 5 minutes
 
-You need: Claude Code, Python 3.8+, bash, tmux (recommended). The example is an invented project `~/todo`.
+You need: Claude Code, Python 3.8+, bash, git, tmux (recommended). The example is an invented project `~/todo`.
 
 1. Open the folder where the window will live (the project folder for the Coder window, a folder next to it for
    the spec window) and connect the plugin **for this folder only**:
@@ -103,7 +107,21 @@ of your `CLAUDE.md`. It is worth adding `project.config` and `.two-windows/` to 
 Status of the checks: the plugin and marketplace structure pass `claude plugin validate`; the hooks have their own
 tests (`plugin/hooks/tests/test_guard.py`). The full cycle was run live with `--plugin-dir`; installing through the
 marketplace was run live once (local scope, from a local folder; `/xursa-two-windows:status` answered in a window
-started without `--plugin-dir`). Installing from GitHub has not been run live yet.
+started without `--plugin-dir`). Installing from GitHub was run live once (version 0.1.1, local scope):
+`marketplace add` by the address above, `install`, `/xursa-two-windows:start` in English,
+`/xursa-two-windows:status` in a window started without `--plugin-dir`, the guard stopped a write into the project,
+then `uninstall` and `marketplace remove`.
+
+## Windows — through WSL
+
+The hooks are Python scripts started as `python3`, the installer and the check scripts are bash, the paths are
+POSIX (`~`, `/tmp`), and the windows find each other through tmux. So on Windows the way is WSL: install Claude
+Code inside the Linux distribution and follow the steps above there, with the project and the window folders
+inside the Linux file system.
+
+**What is checked on Windows: nothing.** Neither WSL nor native Windows (PowerShell, Git Bash) has been run.
+Everything in this README was run on Linux (Ubuntu); GitHub Actions runs on Ubuntu too. macOS has not been run
+either. If you try it, please open an issue with what worked and what did not.
 
 ## One full cycle (the todo project)
 
@@ -258,6 +276,8 @@ Every key, with comments: [plugin/setup/project.config.example](plugin/setup/pro
 - `[branches] mode`, `main`, `prefix` — branch mode; `[stand] scripts`, `containers`, `timeout_min` — the stand lock.
 - `[coder] allowed_files`, `always`, `protect` — what the Coder may edit.
 - `[guard] deny` — your own prohibitions (a regex over the command).
+
+Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License and trademark
 

@@ -9,8 +9,9 @@ You are guiding a person who has just downloaded the template. Speak simply, one
 Wherever possible, every question has a "skip" option.
 
 ## Important before you start
-- **What already exists — by fact only**: `bash [plugin]/setup/status.sh` (the hook lets it through even before
-  setup; it sits next to the installer). Speak about the state by quoting its output, not from this skill's text.
+- **What already exists — by fact only**: `bash ${CLAUDE_PLUGIN_ROOT}/setup/status.sh` (the hook lets it
+  through even before setup; it sits next to the installer; if the line still shows the literal text
+  `${CLAUDE_PLUGIN_ROOT}`, take the path from the hook message — do not search the disk for the plugin). Speak about the state by quoting its output, not from this skill's text.
 - **Until the window is set up, the guard hook stops ALL the window's tools**: reading files, ls, any command.
   This is not an error. Do not try to read or check anything — only ask. The only command the hook lets through is
   the installer, and only after the human's "yes".

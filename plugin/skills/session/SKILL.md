@@ -9,7 +9,7 @@ First read [window] role in project.config and act by your role. Time — only `
 State comes from commands, not from memory. Do not ask again about what is already decided — it is in the files.
 
 Facts about the window (plugin, config, role, git, deploy mark, the plan's file list) — first
-`/xursa-two-windows:status` (`bash [plugin]/setup/status.sh`); in the answer — as a quote of its output.
+`/xursa-two-windows:status` (`bash ${CLAUDE_PLUGIN_ROOT}/setup/status.sh`); in the answer — as a quote of its output.
 
 ## Session start
 **Spec window (role = spec):**

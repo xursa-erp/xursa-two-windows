@@ -504,6 +504,7 @@ MESSAGES = {
     "the tree is clean": "дерево чистое",
     "changed and new files: {n} — {names}": "изменённых и новых файлов: {n} — {names}",
     "don't know ({why})": "не знаю ({why})",
+    "no commits yet": "коммитов ещё нет",
     "stand lock": "замок стенда",
     "none — no lock file": "none — метки нет",
     "dead — {reason} (the hook will remove the lock file at the next write)":

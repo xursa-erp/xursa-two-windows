@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ci.sh — every check of the template in one command (GitHub Actions runs the same).
 #   bash tests/ci.sh        (from the template root)
-# Only the Python standard library and bash. No network, docker or Claude Code needed.
+# Only bash, git and the Python standard library. No network, docker or Claude Code needed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 step() { echo; echo "== $*"; }
