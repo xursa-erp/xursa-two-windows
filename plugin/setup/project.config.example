@@ -1,0 +1,101 @@
+# project.config — settings of the "two windows" template for your project.
+# Copy it as project.config into the folder of EACH window (spec window and Coder window), fill it in, set role.
+# The guard hook (plugin/hooks/guard.py) reads this file from $CLAUDE_PROJECT_DIR.
+# No file, an error in it, an unknown key — the hook stops EVERYTHING and says what is wrong.
+# A window cannot change this file: only the human edits it, in their own editor.
+#
+# Paths: ~ is the home folder; relative ones are from this file's folder (in [coder] — from the project root).
+# Lists of paths — comma-separated or one per line (indented).
+# Lists of regex — one per line only (indented): a comma is part of the regex.
+# A comment at the end of a line starts with " #" (a space before #).
+
+[project]
+name = todo                       # project name (for skill texts and reports)
+owner = Owner                     # who "the human" is: only their word counts — "ok", "go ahead", the deploy word
+root = ~/todo                     # project code; read-only for the spec window, written by the Coder window by plan
+language = en                     # language of the windows' answers — a code: en, ru (word sets exist), other (uz, kk …) — all [words]
+container = todo-app              # main container (for /deploy-check; a build with this tag is stopped)
+url = http://localhost:8000       # application address (for /deploy-check), may be empty
+
+[window]
+role = coder                      # spec — spec window (reviewer; the old name tz is accepted too), coder — Coder window
+state = .two-windows              # the window's service folder: the plan's file list, the deploy mark
+# The other window's folder: for the spec window — the project folder, for the Coder window — the spec window's
+# folder. SendMessage goes only to the window with this folder
+# (tmux display -p -t %N '#{pane_current_path}'; without tmux — session name = folder name + "-" + suffix, exactly one).
+peer = ~/todo-spec
+
+[boundary]
+# Inside the lock folders a window can reach only: its own folder, the project root, its memory and Claude's
+# temporary folder, and the read/write lists. To close other Claude sessions' temporary folders too:
+# lock = ~, /tmp/claude-[your uid].
+lock = ~
+# May additionally be read (both roles):
+read =
+# May additionally be written (both roles). The spec window usually needs nothing here:
+write =
+# May be neither read nor written — even inside the project (secrets, keys):
+forbid = ~/.ssh, ~/.aws, ~/todo/.env
+# Names that must not appear in commands in any form (regex, one per line):
+banned_names =
+    id_rsa
+    vault-token
+
+[commands]
+# The Coder window's full set of checks (FAIL=0 before deploy). PYTHONDONTWRITEBYTECODE=1 — no __pycache__ in the project.
+test = PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q
+deploy_check = curl -fsS http://localhost:8000/health   # how /deploy-check verifies everything is alive
+deploy = ./deploy.sh              # deploy command: the hook lets it through only after the human's word
+stand = ./scripts/stand.sh        # bring a stand up / down (database copy, another port) — only by this script
+cleanup = ./scripts/cleanup.sh    # cleanup: preview → "go ahead" → the human runs it with --apply
+
+[deploy]
+ttl_min = 30                      # how many minutes the mark lives (and only in the same session)
+push = allow                      # the window's git push: allow — permitted (--force never), mark — by the mark, never — only the human
+# More deploy commands (regex, one per line) — also only by the mark.
+# docker compose up/restart/stop/down/start and docker restart/stop/start are caught by the hook itself.
+match =
+
+[words]
+# The human's key words — in their language. Each is a comma-separated list; all variants are equal.
+# Empty — the default set for [project] language (ru, en). Another language — set all six (merge is optional).
+# en defaults: deploy = deploy; ok = ok; allow = go ahead, allowed; yes = yes;
+#   save = save session; restore = restore session.
+# ru defaults: deploy = деплой, ltgkjq (the same word typed on a Latin layout: forgot to switch the keyboard);
+#   ok = ок, ok, jr; allow = можно, vj;yj; yes = да, lf; save = сохрани сессию; restore = восстанови сессию.
+deploy =                          # deploy word: as a separate message → the deploy mark (mark.py)
+ok =                              # agreement to a plan and a commit
+allow =                           # "go ahead" for a stand, a script, a command through "!"
+yes =                             # confirmation of installation (/xursa-two-windows:start)
+save =                            # save the session
+restore =                         # restore the session
+merge =                           # merge the task branch into the main one ([branches]); en: merge, ru: слей
+
+[branches]
+# Branch mode of the Coder window. on: work only in a task branch [prefix][topic], one topic at a time; into the main
+# branch — only git merge --ff-only on the human's word ([words] merge or the deploy word); deploy — only from the
+# main branch and with a clean tree; push — only the main branch or the current task branch. On the main branch only
+# files from [coder] always may be committed. No section or mode = off — the hook does not check branches.
+mode = off                        # on | off
+main = main                       # main branch: the code that is in production now
+prefix = task/                    # start of a task branch's name
+
+[stand]
+# Stand lock: while a check run is going, the Coder window does not change the project (allowed — [coder] always and
+# everything outside the project). The run script itself sets and releases the lock: "lock [name] $$" at the start,
+# "release $$" in trap EXIT (example — examples/todo/scripts/check.sh). Details — docs/stand-lock.md.
+scripts =                         # run scripts, comma-separated; empty — the first path from [commands] stand
+containers =                      # pattern of stand container names, e.g. verify-{name}-*; empty — docker is not asked
+timeout_min = 30                  # limit of one run, minutes: the usual time × 2, but not more than this number
+
+[coder]
+allowed_files = .two-windows/allowed-files.txt   # plan files: after "ok" for the plan — the list; the hook allows edits only to them
+always = task_plan.md, decisions.md, docs/   # may always be edited (plan, decisions, drafts)
+protect = data/, backups/         # data and backups: writing and deleting — only the human (and *.db in the project)
+
+[guard]
+# Extra prohibitions: regex over the whole Bash command, one per line (indented under "deny =").
+# Empty by default. Examples from practice — uncomment what you need:
+#     \bmake\s+release\b                              — a release only by the human
+#     \bcompose\s+run\b(?!.*--no-deps).*\bbackup\b    — a backup without --no-deps recreates the service before the backup
+deny =

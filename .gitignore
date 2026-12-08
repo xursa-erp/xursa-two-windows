@@ -1,0 +1,8 @@
+# Python
+__pycache__/
+*.pyc
+
+# Files a window creates when the template is tried out inside this repository
+.two-windows/
+project.config
+examples/todo/data/
