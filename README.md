@@ -4,8 +4,8 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue)
 
-**Two Claude Code windows: one writes the spec and checks, the other codes. You decide. Hooks stop the common
-mistakes before they reach production.**
+**A Claude Code plugin for a two-window workflow: one window writes the spec and reviews, the other codes. You
+decide. Hooks stop the common mistakes before they reach production.**
 
 Русская версия: [README.ru.md](README.ru.md)
 
@@ -16,6 +16,25 @@ mistakes before they reach production.**
 There are exactly two windows, and a human steers them: decisions, merge and deploy are yours. This is not a swarm
 of agents and not an autopilot. The roles' rules, skills, commands and guard hooks are packed into one Claude Code
 plugin. Setup for a project is one file, `project.config`.
+
+**Install** — into the window's folder only, never at user level (the steps: [Install in 5 minutes](#install-in-5-minutes)):
+
+```bash
+claude plugin marketplace add https://github.com/xursa-erp/xursa-two-windows --scope local
+claude plugin install xursa-two-windows@xursa --scope local
+```
+
+Then start `claude` and type `/xursa-two-windows:start`.
+
+**Use it when** you want:
+
+- a reviewer that cannot edit the code it reviews;
+- a coding window that edits only the files of the plan you agreed to;
+- a deploy that waits for your own word — not for a word inside a forwarded message;
+- a "done" that does not reach you without a check run in the same turn.
+
+It is not an orchestrator and it does not merge or deploy for you — see
+[What it does not do](#what-it-does-not-do).
 
 The template was shaped on a live accounting project (about a month in production); every rule in it grew out of
 a real mistake.
@@ -303,6 +322,8 @@ Every key, with comments: [plugin/setup/project.config.example](plugin/setup/pro
 - `[guard] deny` — your own prohibitions (a regex over the command).
 
 Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md). What is planned next: [ROADMAP.md](ROADMAP.md).
+What the plugin runs, reads and writes on your computer, file by file (it uses no network):
+[plugin/README.md](plugin/README.md#what-the-plugin-runs-reads-and-writes). Vulnerabilities: [SECURITY.md](SECURITY.md).
 
 ## License and trademark
 

@@ -706,6 +706,31 @@ def main():
             check("status.md: the script is named by ${CLAUDE_PLUGIN_ROOT}",
                   "`bash ${CLAUDE_PLUGIN_ROOT}/setup/status.sh`" in f.read(), True)
 
+        # ---- the plugin's README discloses what the plugin reads and writes: every state file the code names,
+        #      the transcript read, no network ----
+        state_files = set()
+        for src in ("guard.py", "mark.py", "truth.py", "lock.py"):
+            with open(os.path.join(plug, "hooks", src), encoding="utf-8") as f:
+                state_files |= set(re.findall(r'"((?:deploy|merge|setup)\.mark|plugin\.path|stand\.lock|\w+\.log)"',
+                                              f.read()))
+        check("the hooks' state files are the seven known ones",
+              sorted(state_files), ["deploy.mark", "guard.log", "merge.mark", "plugin.path", "setup.mark",
+                                    "stand.lock", "truth.log"])
+        for rname, must in (("README.md", ("session transcript", "No network", "no rotation")),
+                            ("README.ru.md", ("журнал сессии", "Сети нет", "ротации нет"))):
+            with open(os.path.join(plug, rname), encoding="utf-8") as f:
+                rtext = f.read()
+            check(f"plugin {rname}: names every state file, the transcript read, no network, the logs",
+                  [x for x in sorted(state_files) + list(must) if x not in rtext], [])
+        net = []  # the plugin's code makes no connections: no network modules in its scripts
+        for src in sorted(os.listdir(os.path.join(plug, "hooks"))) + ["../setup/status.py"]:
+            if src.endswith(".py"):
+                with open(os.path.join(plug, "hooks", src), encoding="utf-8") as f:
+                    if re.search(r"^\s*(?:import|from)\s+(?:urllib|http|socket|requests|ftplib|smtplib|ssl)\b",
+                                 f.read(), re.M):
+                        net.append(src)
+        check("the plugin's scripts import no network modules", net, [])
+
         # ---- the root README (template repository only): the GitHub install is stated as done, the CI badge
         #      points at the workflow file that exists ----
         for rname, stale in (("README.md", "has not been run live yet"), ("README.ru.md", "пока не выполнялась")):
@@ -748,6 +773,21 @@ def main():
                                        r"August|September|October|November|December)\b", f.read())
             check("contributors' files exist, CONTRIBUTING names the check command, ROADMAP has no dates",
                   (missing, "bash tests/ci.sh" in how, dates), ([], True, []))
+            # the first screen of the README names what this is and how to install it (local scope only)
+            with open(os.path.join(repo, "README.md"), encoding="utf-8") as f:
+                first = "".join(f.readlines()[:30])
+            check("README: the first 30 lines say «Claude Code plugin» and give the install lines with --scope local",
+                  [x for x in ("Claude Code plugin", "claude plugin marketplace add https://github.com/",
+                               "claude plugin install xursa-two-windows@xursa --scope local",
+                               "/xursa-two-windows:start") if x not in first], [])
+            sec_path = os.path.join(repo, "SECURITY.md")
+            sec = ""
+            if os.path.isfile(sec_path):
+                with open(sec_path, encoding="utf-8") as f:
+                    sec = f.read()
+            check("SECURITY.md: private vulnerability reporting, no mail address, linked from CONTRIBUTING",
+                  ("private vulnerability reporting" in sec, re.findall(r"[\w.+-]+@[\w-]+\.\w+", sec),
+                   "SECURITY.md" in how), (True, [], True))
 
         # ---- docs/demo.sh (template repository only): every hook answers as the demo says, nothing local on screen ----
         demo_sh = os.path.join(repo, "docs", "demo.sh")

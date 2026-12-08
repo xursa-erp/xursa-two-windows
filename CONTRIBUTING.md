@@ -33,7 +33,7 @@ If you changed the plugin and Claude Code is installed, also run `claude plugin 
 
 Open an issue and pick a template: a bug report or a feature request. A way around the guard hook is an ordinary
 bug report too: the hooks protect against mistakes, not against a break-in. Remove paths, names and other
-people's data from any output you paste.
+people's data from any output you paste. What to report privately instead — see [SECURITY.md](SECURITY.md).
 
 ## License
 

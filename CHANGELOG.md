@@ -3,6 +3,19 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.2.1] — 2026-12-08
+
+### Added
+- `SECURITY.md`: what to report privately (GitHub private vulnerability reporting) and what is an ordinary bug.
+- The plugin's README: the section "What the plugin runs, reads and writes" — every file it writes, what it reads
+  (including the session transcript, for tool names only), which commands it runs; it uses no network. Three ways
+  to use it; where to get support.
+- README: the first screen says what this is (a Claude Code plugin), gives the two install lines and "Use it when".
+
+### Fixed
+- The plugin's README still said that the stand lock was not tested with a real docker. It was tried with a real
+  docker once, on Linux (0.2.0); macOS is not tested.
+
 ## [0.2.0] — 2026-12-08
 
 ### Added
