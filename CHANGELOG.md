@@ -3,6 +3,13 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.1.1] — 2026-12-08
+
+### Fixed
+- GitHub Actions: the Python 3.8 job runs on `ubuntu-24.04` — `actions/setup-python` has no Python 3.8 build for
+  the newest runner image, so in 0.1.0 that job failed before the checks started. The code has not changed.
+- GitHub Actions: one run per push (branches and pull requests only; pushing a tag no longer starts a second run).
+
 ## [0.1.0] — 2026-12-08
 
 The first public version.

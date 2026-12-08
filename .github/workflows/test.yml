@@ -2,6 +2,7 @@ name: test
 
 on:
   push:
+    branches: ["**"]
   pull_request:
 
 permissions:
@@ -9,11 +10,14 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.8", "3.12"]
+        include:
+          # setup-python has no Python 3.8 build for the newest runner image — 3.8 runs on a fixed one
+          - { os: ubuntu-24.04, python: "3.8" }
+          - { os: ubuntu-latest, python: "3.12" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
