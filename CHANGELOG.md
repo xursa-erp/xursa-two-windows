@@ -3,6 +3,26 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.2.0] — 2026-12-08
+
+### Added
+- README: the section "Why two windows" — how it is built (only what the hooks check), what is not here, the price.
+- `ROADMAP.md`.
+- A second example, `examples/fastapi-docker`: a small API, one compose service without published ports, checks
+  that run inside the stand container, a check script with the stand lock.
+- A demo of one cycle: `docs/demo.sh` (run it yourself; no Claude Code needed) and its recording `docs/demo.cast`.
+  The hooks' answers in it are real; the windows' turns are narrated.
+
+### Fixed
+- `examples/todo/scripts/check.sh`: a refused second run with the same run name no longer wipes the raw file of
+  the live run (the file was emptied before the lock was taken). Present in 0.1.0–0.1.2; if you copied this
+  script into your project, move the line that empties the raw file below the `lock` call.
+
+### Changed
+- The stand lock was tried with a real docker (Linux, the `fastapi-docker` example): alive, a refused second run,
+  none, doubt with a container left, dead after the stand was removed. The case "docker did not answer" is still
+  covered only by a test with a substituted command; macOS is not tested. Details — `docs/stand-lock.md`.
+
 ## [0.1.2] — 2026-12-08
 
 ### Fixed

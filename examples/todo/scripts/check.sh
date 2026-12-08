@@ -25,7 +25,7 @@ CMD="${TODO_CHECK_CMD:-python3 -B -m unittest -v}"
 RESULT="$(t "RESULT" "ИТОГ")"
 SEC="$(t "s" "с")"
 mkdir -p "$OUT"
-: > "$RAW"
+# the raw file is emptied only after the lock is ours (below): a refused run must not wipe a live run's file
 
 # the plugin path is written by the mark.py hook at the window's session start
 PLUGIN="$(cat .two-windows/plugin.path 2>/dev/null || true)"
@@ -33,11 +33,12 @@ LIMIT="${TODO_LIMIT_SEC:-}"
 if [ -n "$PLUGIN" ] && [ -f "$PLUGIN/hooks/lock.py" ]; then
   python3 -B "$PLUGIN/hooks/lock.py" lock "$NAME" $$ \
     || { echo "check: $(t "the stand lock is taken — the run has not started" "замок стенда занят — прогон не начат")" >&2; exit 3; }
+  : > "$RAW"
   trap 'python3 -B "$PLUGIN/hooks/lock.py" release $$' EXIT
   [ -n "$LIMIT" ] || LIMIT="$(python3 -B "$PLUGIN/hooks/lock.py" limit 2>/dev/null || true)"
 else
   echo "check: $(t "no .two-windows/plugin.path — the run goes WITHOUT the stand lock" "нет .two-windows/plugin.path — прогон БЕЗ замка стенда")" >&2
-  echo "$(t "NO LOCK: no .two-windows/plugin.path" "БЕЗ ЗАМКА: нет .two-windows/plugin.path")" >> "$RAW"
+  echo "$(t "NO LOCK: no .two-windows/plugin.path" "БЕЗ ЗАМКА: нет .two-windows/plugin.path")" > "$RAW"
 fi
 case "$LIMIT" in ''|*[!0-9]*) LIMIT=1800 ;; esac
 

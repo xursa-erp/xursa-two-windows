@@ -19,8 +19,11 @@ for f in sys.argv[1:]:
     ast.parse(open(f, encoding='utf-8').read(), f)
 print('ast ok:', len(sys.argv) - 1, 'files')" plugin/hooks/guard.py plugin/hooks/mark.py plugin/hooks/truth.py \
   plugin/hooks/words.py plugin/hooks/lock.py plugin/hooks/messages.py plugin/hooks/messages_ru.py \
-  plugin/setup/status.py examples/todo/todo.py
+  plugin/setup/status.py examples/todo/todo.py \
+  examples/fastapi-docker/app/main.py examples/fastapi-docker/tests/test_api.py
 bash -n examples/todo/scripts/check.sh
+bash -n examples/fastapi-docker/scripts/check.sh
+bash -n docs/demo.sh
 python3 -B -c "import json, sys
 for f in sys.argv[1:]:
     json.load(open(f, encoding='utf-8'))

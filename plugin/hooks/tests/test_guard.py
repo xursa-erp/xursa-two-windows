@@ -720,18 +720,20 @@ def main():
         # ---- the root README says plainly that nothing was checked on Windows (template repository only) ----
         no_win = []
         for rname, heading, honest in (("README.md", "## Windows — through WSL", "What is checked on Windows: nothing"),
-                                       ("README.ru.md", "## Windows — через WSL", "Что проверено на Windows: ничего")):
+                                       ("README.ru.md", "## Windows — через WSL", "Что проверено на Windows: ничего"),
+                                       ("README.md", "## Why two windows", "What is not here:"),
+                                       ("README.ru.md", "## Почему два окна", "Чего здесь нет:")):
             rpath = os.path.join(os.path.dirname(plug), rname)
             if os.path.isfile(rpath) and os.path.isdir(os.path.join(os.path.dirname(plug), ".github")):
                 with open(rpath, encoding="utf-8") as f:
                     rtext = f.read()
                 no_win += [f"{rname}: {x}" for x in (heading, honest) if x not in rtext]
-        check("README en and ru: the Windows section and «checked: nothing»", no_win, [])
+        check("README en and ru: the sections «Windows» (checked: nothing) and «Why two windows»", no_win, [])
 
         # ---- files for contributors (template repository only) ----
         repo = os.path.dirname(plug)
         if os.path.isdir(os.path.join(repo, ".github")):
-            contrib = ["CONTRIBUTING.md", os.path.join(".github", "PULL_REQUEST_TEMPLATE.md"),
+            contrib = ["CONTRIBUTING.md", "ROADMAP.md", os.path.join(".github", "PULL_REQUEST_TEMPLATE.md"),
                        os.path.join(".github", "ISSUE_TEMPLATE", "bug_report.md"),
                        os.path.join(".github", "ISSUE_TEMPLATE", "feature_request.md")]
             missing = [n for n in contrib if not os.path.isfile(os.path.join(repo, n))]
@@ -739,8 +741,38 @@ def main():
             if not missing:
                 with open(os.path.join(repo, "CONTRIBUTING.md"), encoding="utf-8") as f:
                     how = f.read()
-            check("contributors' files exist and CONTRIBUTING names the check command",
-                  (missing, "bash tests/ci.sh" in how), ([], True))
+            dates = []  # the roadmap promises no dates: no year-month, no quarter, no "by <month>"
+            if not missing:
+                with open(os.path.join(repo, "ROADMAP.md"), encoding="utf-8") as f:
+                    dates = re.findall(r"\b20\d\d\b|\bQ[1-4]\b|\bby (?:January|February|March|April|May|June|July|"
+                                       r"August|September|October|November|December)\b", f.read())
+            check("contributors' files exist, CONTRIBUTING names the check command, ROADMAP has no dates",
+                  (missing, "bash tests/ci.sh" in how, dates), ([], True, []))
+
+        # ---- docs/demo.sh (template repository only): every hook answers as the demo says, nothing local on screen ----
+        demo_sh = os.path.join(repo, "docs", "demo.sh")
+        if os.path.isfile(demo_sh):
+            r = subprocess.run(["bash", demo_sh], capture_output=True, text=True, timeout=120,
+                               env=dict(env_for(home, None), DEMO_FAST="1", NO_COLOR="1", LANG="C.UTF-8"))
+            shown = r.stdout + r.stderr
+            check("demo.sh: code 0 — every hook answered as the demo expects", r.returncode, 0, shown[-1500:])
+            check("demo.sh: 7 stops, 5 allowed, 1 held on the screen",
+                  (shown.count("hook: STOP"), shown.count("hook: allowed"), shown.count("hook: HELD")), (7, 5, 1),
+                  shown[-1500:])
+            check("demo.sh: no temporary or repository paths on the screen",
+                  [p for p in (repo, home, base, "/tmp/", "/root", "/home/") if p in shown], [], shown[-1500:])
+            # the recording in the repository is the same demo: the same step titles, nothing local in it
+            cast = os.path.join(repo, "docs", "demo.cast")
+            if os.path.isfile(cast):
+                with open(cast, encoding="utf-8") as f:
+                    cast_lines = f.read().splitlines()
+                played = re.sub(r"\x1b\[[0-9;]*m", "", "".join(json.loads(x)[2] for x in cast_lines[1:]))
+                titles = re.findall(r"^\d\. .+$", shown, re.M)
+                check("demo.cast: asciicast v2 with the same 6 step titles as demo.sh prints now",
+                      (json.loads(cast_lines[0]).get("version"), len(titles), [t for t in titles if t not in played]),
+                      (2, 6, []))
+                check("demo.cast: no local paths in the recording",
+                      [p for p in (repo, "/tmp/", "/root", "/home/") if p in played], [])
 
         # ---- status.py: a project repository without a first commit is a state, not "don't know" ----
         status_py = os.path.join(plug, "setup", "status.py")
@@ -1297,6 +1329,21 @@ def main():
                       and last.startswith("RESULT: TIME LIMIT"), True, last + r.stderr)
                 check("sample check.sh: hung → stopped within seconds, the lock is released", time.time() - t0 < 20
                       and not os.path.exists(os.path.join(exw, ".two-windows", "stand.lock")), True)
+                # a refused second run with the same name does not wipe the raw file of the live run
+                live = subprocess.Popen(["bash", "scripts/check.sh", "same"], cwd=exw, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL, env=dict(ex_env, TODO_CHECK_CMD="sleep 3"))
+                same_raw = os.path.join(checks, "same", "run.txt")
+                for _ in range(50):
+                    if os.path.isfile(same_raw) and open(same_raw, encoding="utf-8").read().startswith("start:"):
+                        break
+                    time.sleep(0.1)
+                r = subprocess.run(["bash", "scripts/check.sh", "same"], capture_output=True, text=True, cwd=exw,
+                                   env=ex_env, timeout=60)
+                live.wait(timeout=60)
+                same_lines = open(same_raw, encoding="utf-8").read().splitlines()
+                check("sample check.sh: a refused run with the same name (code 3) leaves the live run's raw file whole",
+                      (r.returncode, same_lines[0].startswith("start:"), same_lines[-1].startswith("RESULT: PASS")),
+                      (3, True, True), "\n".join(same_lines))
                 # the same script with [project] language = ru: the raw file's lines are in Russian
                 with open(os.path.join(exw, "project.config"), "w", encoding="utf-8") as f:
                     f.write("[project]\nroot = .\nlanguage = ru\n[window]\nrole = coder\n[commands]\n"
@@ -1318,6 +1365,82 @@ def main():
                 first = open(os.path.join(checks, "nolock-ru", "run.txt"), encoding="utf-8").read().splitlines()[0]
                 check("sample check.sh (ru): no plugin.path → the first line of the raw file is «БЕЗ ЗАМКА»",
                       first.startswith("БЕЗ ЗАМКА:") and "БЕЗ замка" in r.stderr, True, first + r.stderr)
+
+            # the sample run script with a docker stand, examples/fastapi-docker/scripts/check.sh (template repository
+            # only). docker is SUBSTITUTED here: a stub writes its arguments to a file. The real docker — not in tests.
+            ex_fd = os.path.join(os.path.dirname(os.path.dirname(HOOKS)), "examples", "fastapi-docker")
+            if os.path.isfile(os.path.join(ex_fd, "scripts", "check.sh")):
+                fdw = os.path.join(home, "w-fd")
+                shutil.copytree(ex_fd, fdw, ignore=shutil.ignore_patterns("__pycache__"))
+                os.makedirs(os.path.join(fdw, ".two-windows"))
+                with open(os.path.join(fdw, "project.config"), "w", encoding="utf-8") as f:
+                    f.write("[project]\nroot = .\n[window]\nrole = coder\n[commands]\nstand = scripts/check.sh\n")
+                with open(os.path.join(fdw, ".two-windows", "plugin.path"), "w", encoding="utf-8") as f:
+                    f.write(os.path.dirname(HOOKS) + "\n")
+                stub_dir, calls = os.path.join(base, "fd-bin"), os.path.join(base, "fd-calls.txt")
+                os.makedirs(stub_dir)
+                with open(os.path.join(stub_dir, "docker"), "w", encoding="utf-8") as f:
+                    # like the real one, the stub prints something on every call (it lands in the raw file)
+                    f.write(f"#!/usr/bin/env bash\necho \"$*\" >> {calls}\necho \" stub: $1 $2 $3 $4 done\"\n")
+                os.chmod(os.path.join(stub_dir, "docker"), 0o755)
+                fd_checks = os.path.join(base, "fd-checks")
+                fd_env = dict(env_for(home, fdw), FD_CHECKS=fd_checks)
+                fd_env["PATH"] = stub_dir + os.pathsep + fd_env["PATH"]
+
+                def fd_calls():
+                    return open(calls, encoding="utf-8").read().splitlines() if os.path.isfile(calls) else []
+
+                def fd_reset():
+                    if os.path.isfile(calls):
+                        os.remove(calls)
+
+                r = subprocess.run(["bash", "scripts/check.sh", "demo"], capture_output=True, text=True, cwd=fdw,
+                                   env=fd_env, timeout=60)
+                fd_raw = open(os.path.join(fd_checks, "demo", "run.txt"), encoding="utf-8").read().splitlines()
+                check("docker sample check.sh: code 0, «start: … stand verify-demo» … «RESULT: PASS»", r.returncode == 0
+                      and fd_raw[0].startswith("start:") and "stand verify-demo" in fd_raw[0]
+                      and fd_raw[-1].startswith("RESULT: PASS"), True, "\n".join(fd_raw) + r.stderr)
+                check("docker sample check.sh: the stand's removal is written BEFORE the RESULT line (RESULT is last)",
+                      [n for n, line in enumerate(fd_raw) if "stub: compose -p verify-demo down" in line] == [len(fd_raw) - 2],
+                      True, "\n".join(fd_raw[-4:]))
+                check("docker sample check.sh: up → checks inside the container → down, all for verify-demo", fd_calls(),
+                      ["compose -p verify-demo up -d --build --wait",
+                       "compose -p verify-demo exec -T api python -m unittest -v tests.test_api",
+                       "compose -p verify-demo down -v --remove-orphans"])
+                check("docker sample check.sh: the lock is released after the run",
+                      os.path.exists(os.path.join(fdw, ".two-windows", "stand.lock")), False)
+                fd_reset()
+                r = subprocess.run(["bash", "scripts/check.sh", "fail"], capture_output=True, text=True, cwd=fdw,
+                                   env=dict(fd_env, FD_CHECK_CMD="false"), timeout=60)
+                last = open(os.path.join(fd_checks, "fail", "run.txt"), encoding="utf-8").read().splitlines()[-1]
+                check("docker sample check.sh: the check failed → «RESULT: FAIL», the stand is still removed",
+                      (r.returncode != 0, last.startswith("RESULT: FAIL"), fd_calls()),
+                      (True, True, ["compose -p verify-fail down -v --remove-orphans"]), last + r.stderr)
+                fd_reset()
+                r = subprocess.run(["bash", "scripts/check.sh", "keep"], capture_output=True, text=True, cwd=fdw,
+                                   env=dict(fd_env, FD_CHECK_CMD="true", FD_KEEP="1"), timeout=60)
+                check("docker sample check.sh: FD_KEEP=1 → the stand is not removed", (r.returncode, fd_calls()), (0, []))
+                check("docker sample check.sh: a run name with other characters → code 2, docker is not called",
+                      (subprocess.run(["bash", "scripts/check.sh", "A_b"], capture_output=True, text=True, cwd=fdw,
+                                      env=fd_env, timeout=60).returncode, fd_calls()), (2, []))
+                # a second run while the first is alive: refused, and it does not remove the first run's stand
+                first_run = subprocess.Popen(["bash", "scripts/check.sh", "one"], cwd=fdw, stdout=subprocess.DEVNULL,
+                                             stderr=subprocess.DEVNULL, env=dict(fd_env, FD_CHECK_CMD="sleep 4"))
+                for _ in range(50):
+                    if os.path.exists(os.path.join(fdw, ".two-windows", "stand.lock")):
+                        break
+                    time.sleep(0.1)
+                r = subprocess.run(["bash", "scripts/check.sh", "one"], capture_output=True, text=True, cwd=fdw,
+                                   env=fd_env, timeout=60)
+                check("docker sample check.sh: a second run while the first is alive → code 3, no docker call at all",
+                      (r.returncode, fd_calls()), (3, []), r.stderr)
+                first_run.wait(timeout=60)
+                check("docker sample check.sh: the first run then ends by itself and removes its own stand",
+                      (first_run.returncode, fd_calls()), (0, ["compose -p verify-one down -v --remove-orphans"]))
+                one_raw = open(os.path.join(fd_checks, "one", "run.txt"), encoding="utf-8").read().splitlines()
+                check("docker sample check.sh: the refused run left the live run's raw file whole («start:» … «RESULT:»)",
+                      (one_raw[0].startswith("start:"), one_raw[-1].startswith("RESULT: PASS")), (True, True),
+                      "\n".join(one_raw))
                 with open(os.path.join(exw, "project.config"), "w", encoding="utf-8") as f:
                     f.write("[project]\nroot = .\n[window]\nrole = coder\n[commands]\nstand = scripts/check.sh\n")
                 r = subprocess.run(["bash", "scripts/check.sh", "nolock"], capture_output=True, text=True, cwd=exw,

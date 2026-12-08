@@ -77,7 +77,12 @@ There is no "force" option, on purpose.
 - The lock protects against an accidental edit, not against intent: the hook does not check the human's commands
   through `!`.
 - Without `/proc` (macOS) the start time is taken from `ps`; if that fails too — the state is doubt.
-  This branch is written but not tested on macOS. The container check is not tested with a real docker
-  (the tests substitute the command).
+  This branch is written but not tested on macOS.
+- With a real docker the lock was tried once — on Linux, on the example `examples/fastapi-docker`, with the hook
+  called by a script (the same call a window makes), not from a live window. What the run showed: while the run
+  is going — alive, a write to the project is stopped; a second run is refused; after the run — none; the run is
+  killed and its container remains — doubt, the write is stopped with [BLOCKER] and `unlock` refuses; the
+  container is removed — dead, and the hook removes the lock file at the next write. Not tried with a real
+  docker: the case "docker did not answer" (the tests substitute the command).
 - The lock does not release on a time limit: a run longer than `[stand] timeout_min` stays alive while its process
   lives. The run script itself stops a hung check ([idle-and-timeouts.md](idle-and-timeouts.md)).

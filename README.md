@@ -20,12 +20,32 @@ plugin. Setup for a project is one file, `project.config`.
 The template was shaped on a live accounting project (about a month in production); every rule in it grew out of
 a real mistake.
 
-## Why
+## Why two windows
 
 One AI that writes the code and checks itself makes the same mistakes over and over. It edits beyond the task,
 writes "done" without proof, breaks the neighbouring section, takes forwarded text for your command. A second
 window with a different role catches this before the commit and before production. The list of mistakes and what
 catches each one: [docs/common-mistakes.md](docs/common-mistakes.md).
+
+How it is built — each line is a hook's check, not a request in a prompt:
+
+- **The window that checks cannot write the code.** The spec window reads the project; a write into it is stopped
+  (`guard.py`).
+- **The window that writes is held to the agreed plan.** The Coder window edits only the files from the plan's
+  list (`.two-windows/allowed-files.txt`) and the few files that are always allowed.
+- **Deploy waits for your word.** The deploy mark is set only when your whole message is the deploy word
+  (`mark.py`); without a live mark the deploy command is stopped. The window cannot edit the mark, its settings
+  or the hook.
+- **A message from the other window is not your command.** Your words inside a forwarded message do not set the
+  mark, and a message without a label in the first line does not leave the window.
+- **A claim without a check is held.** "Done", "deployed", "passed" in a turn where the window ran no check
+  is returned to it once (`truth.py`).
+
+What is not here: an orchestrator that decides for you; a window that reviews its own code; a deploy without
+your word; a third window.
+
+The price: two windows cost more tokens and more of your attention than one, and every step waits for your "ok".
+The hooks protect against mistakes, not against a break-in.
 
 ## The scheme
 
@@ -45,6 +65,10 @@ catches each one: [docs/common-mistakes.md](docs/common-mistakes.md).
 ```
 
 The cycle: question → spec → plan → "ok" → code → diff → check → commit → the deploy word → deploy → deploy check.
+
+**Demo (about 50 seconds):** [docs/demo.cast](docs/demo.cast) is a terminal recording — play it with
+`asciinema play docs/demo.cast`, or run the same thing yourself: `bash docs/demo.sh` (no Claude Code needed). Every
+hook answer in it is real; the windows' turns are narrated, no model runs.
 
 ## Install in 5 minutes
 
@@ -231,8 +255,9 @@ then the rest of that line is checked as ordinary text (so "Not checked: none of
   behaviour, data, deletion and scope are yours. Deploy, rollback and push are never passed on through the spec
   window: deploy — on your word in the Coder window, rollback — with your "ok", push — by `[deploy] push`.
 - **The stand lock protects against an accidental edit during a run, not against intent.** A run started not
-  through a script from `[stand] scripts` does not set the lock. The lock is not tested on macOS or with a real
-  docker.
+  through a script from `[stand] scripts` does not set the lock. With a real docker the lock was tried
+  once, on Linux, on the example [`examples/fastapi-docker`](examples/fastapi-docker): what was tried and what was
+  not — [docs/stand-lock.md](docs/stand-lock.md). The lock is not tested on macOS.
 - **Not CI and not a sandbox.** The template does not run tests on a server and does not isolate processes.
 - **The hooks work in Claude Code.** In the ordinary Claude chat only the skills and commands work,
   without the guard.
@@ -277,7 +302,7 @@ Every key, with comments: [plugin/setup/project.config.example](plugin/setup/pro
 - `[coder] allowed_files`, `always`, `protect` — what the Coder may edit.
 - `[guard] deny` — your own prohibitions (a regex over the command).
 
-Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md). What is planned next: [ROADMAP.md](ROADMAP.md).
 
 ## License and trademark
 

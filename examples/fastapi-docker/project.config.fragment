@@ -1,0 +1,8 @@
+# Lines for the Coder window's project.config of this example (add them to the sections of the same name).
+
+[commands]
+stand = scripts/check.sh
+
+[stand]
+containers = verify-{name}-*      # the stand's containers of a run: while they remain, the lock is not released
+timeout_min = 15                  # limit of one run, minutes (the first run builds the image)

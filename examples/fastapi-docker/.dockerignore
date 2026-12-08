@@ -1,0 +1,5 @@
+.git
+.two-windows
+project.config
+__pycache__
+*.pyc

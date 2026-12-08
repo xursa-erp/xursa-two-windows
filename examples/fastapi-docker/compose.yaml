@@ -1,0 +1,6 @@
+# The stand of the example. No "ports": nothing is published on the host, so a run cannot clash with anything
+# already listening there. The project name is given by scripts/check.sh (-p verify-[run name]), so the
+# container is called verify-[run name]-api-1 — the pattern "[stand] containers = verify-{name}-*".
+services:
+  api:
+    build: .
